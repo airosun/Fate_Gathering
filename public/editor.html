@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fate/Gathering — Card Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/card.css">
+  <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Fate/Gathering <span>Card Editor</span></div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search name or text…">
+      <select id="filterType">
+        <option value="">All types</option>
+        <option value="servant">Servants</option>
+        <option value="bond_ce">Bond CEs</option>
+        <option value="ce">Craft Essences</option>
+        <option value="command_code">Command Codes</option>
+        <option value="spell">Spells</option>
+        <option value="bounded_field">Bounded Fields</option>
+        <option value="leyline">Leylines</option>
+        <option value="mystic_code">Mystic Codes</option>
+      </select>
+      <select id="filterColor">
+        <option value="">All colors</option>
+        <option value="buster">Buster</option>
+        <option value="arts">Arts</option>
+        <option value="quick">Quick</option>
+        <option value="colorless">Colorless</option>
+      </select>
+      <select id="filterArt">
+        <option value="">Art: any</option>
+        <option value="missing">Art: missing</option>
+        <option value="has">Art: uploaded</option>
+      </select>
+    </div>
+    <div class="actions">
+      <span id="artCount" class="muted"></span>
+      <button id="viewToggle" class="ghost">Gallery view</button>
+      <button id="newCard" class="ghost">+ New card</button>
+      <a class="ghost btn" href="/api/export">Export JSON</a>
+    </div>
+  </header>
+
+  <main id="editorView" class="layout">
+    <aside class="list" id="cardList"></aside>
+
+    <section class="preview">
+      <div id="previewCard"></div>
+      <p class="hint">Drop an image on the card or use “Upload art”.</p>
+    </section>
+
+    <section class="form" id="formPanel"></section>
+  </main>
+
+  <main id="galleryView" class="gallery" hidden></main>
+
+  <div id="toast" class="toast" hidden></div>
+  <input type="file" id="fileInput" accept="image/*" hidden>
+
+  <script src="/card.js"></script>
+  <script src="/editor.js"></script>
+</body>
+</html>

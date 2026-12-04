@@ -1,0 +1,94 @@
+/* Card frame. Size is driven by --card-w so the same card scales for previews, galleries and the game. */
+.fg-card {
+  --card-w: 340px;
+  --frame: #6b6f78;
+  --frame2: #3d4048;
+  --tint: #eef0f3;
+  width: var(--card-w);
+  aspect-ratio: 63 / 88;
+  border-radius: calc(var(--card-w) * 0.045);
+  padding: calc(var(--card-w) * 0.028);
+  background: linear-gradient(145deg, var(--frame), var(--frame2));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .15);
+  font-size: calc(var(--card-w) * 0.038);
+  color: #1b1d22;
+  font-family: Inter, system-ui, sans-serif;
+  user-select: none;
+  box-sizing: border-box;
+}
+.fg-card * { box-sizing: border-box; }
+.c-buster { --frame: #c0392b; --frame2: #6e1a12; --tint: #fbeeec; }
+.c-arts   { --frame: #2e6fd1; --frame2: #14336b; --tint: #ecf2fc; }
+.c-quick  { --frame: #2f9e58; --frame2: #145130; --tint: #ebf7ef; }
+.c-colorless { --frame: #8a8d96; --frame2: #45474e; --tint: #f1f1f3; }
+.c-arts-buster { --frame: #2e6fd1; --frame2: #6e1a12; --tint: #f3eef4;
+  background: linear-gradient(135deg, #2e6fd1 0%, #14336b 48%, #6e1a12 52%, #c0392b 100%); }
+
+.fg-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .35em;
+  border-radius: calc(var(--card-w) * 0.03);
+  background: rgba(10, 10, 14, .35);
+  padding: .4em;
+}
+.fg-head, .fg-type, .fg-stats {
+  display: flex; align-items: center; justify-content: space-between; gap: .4em;
+  background: linear-gradient(180deg, #fbf7ea, #e5dcc2);
+  border-radius: .45em; padding: .3em .55em;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+}
+.fg-name {
+  font-family: Cinzel, Georgia, serif; font-weight: 700; font-size: 1.08em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fg-cost { display: flex; gap: .15em; flex-shrink: 0; }
+.pip {
+  display: inline-grid; place-items: center;
+  width: 1.45em; height: 1.45em; border-radius: 50%;
+  font-size: .78em; font-weight: 700; color: #fff;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3), 0 0 0 1px rgba(0, 0, 0, .35);
+}
+.pip.mini { width: 1.3em; height: 1.3em; font-size: .72em; vertical-align: -.15em; }
+.pip.generic { background: #9a9ca3; color: #1b1d22; }
+.pip-B { background: #c0392b; }
+.pip-A { background: #2e6fd1; }
+.pip-Q { background: #2f9e58; }
+.pip.split { width: auto; padding: 0 .35em; border-radius: .8em; font-size: .68em;
+  background: linear-gradient(90deg, #2e6fd1 50%, #c0392b 50%); }
+
+.fg-art {
+  position: relative; flex: 0 0 46%;
+  border-radius: .45em; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #3a3f4c, #14161b);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5);
+}
+.art-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-empty {
+  height: 100%; display: grid; place-content: center; text-align: center; color: rgba(255, 255, 255, .55);
+}
+.art-empty span { font-family: Cinzel, Georgia, serif; font-size: 2.6em; letter-spacing: .05em; }
+.art-empty small { font-size: .75em; letter-spacing: .08em; text-transform: uppercase; }
+.fg-stars, .fg-class {
+  position: absolute; bottom: .35em; padding: .1em .45em; border-radius: .4em;
+  background: rgba(0, 0, 0, .6); color: #ffd76a; font-size: .8em; font-weight: 600;
+}
+.fg-stars { left: .35em; letter-spacing: .05em; }
+.fg-class { right: .35em; color: #fff; }
+.fg-type { font-size: .82em; font-weight: 600; }
+.fg-color { opacity: .7; font-weight: 500; }
+
+.fg-body {
+  flex: 1; overflow: hidden;
+  background: var(--tint); border-radius: .45em; padding: .45em .6em;
+  font-size: .84em; line-height: 1.32;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2);
+}
+.fg-body p { margin: 0 0 .35em; }
+.fg-body .kw { font-style: italic; font-weight: 600; }
+.fg-body .skill .cd { font-size: .8em; opacity: .65; }
+.np { margin-top: .3em; padding-top: .3em; border-top: 1px solid rgba(0, 0, 0, .18); }
+.np-head { display: flex; justify-content: space-between; align-items: center; }
+.charges { color: #b8860b; letter-spacing: .1em; font-size: .9em; }
+.fg-stats { justify-content: flex-end; gap: .8em; font-weight: 700; font-size: .92em; }

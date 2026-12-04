@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: fate-gathering
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false   # Neon connection string, so cards and art survive redeploys
+      - key: EDITOR_KEY
+        sync: false   # password for saving edits in /editor
