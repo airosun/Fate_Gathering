@@ -27,7 +27,7 @@ button:disabled { opacity: .45; cursor: default; }
 .filters input, .filters select, .form input, .form select, .form textarea {
   background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
 }
-.filters input { min-width: 200px; }
+.filters input { min-width: 160px; }
 .actions { display: flex; gap: 8px; align-items: center; }
 
 .layout { display: grid; grid-template-columns: 280px 1fr 400px; height: calc(100vh - 57px); }

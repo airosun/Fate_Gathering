@@ -8,7 +8,7 @@ Fate/Gathering is an MTG-style online card game with FGO Servants, Craft Essence
 
 - filter by type, color and whether art is uploaded, or search
 - edit any field and see the card update live
-- upload art (button, drag and drop onto the card, or paste), then frame it with the sliders, by dragging the art, or with the scroll wheel
+- link art committed to `public/art/` (see `public/art/README.md`); **Match repo art** links every card whose file name matches, or upload art directly (button, drag and drop, or paste). Then frame it with the sliders, by dragging the art, or with the scroll wheel
 - create and delete cards, open a Servant's Bond CE and back
 - switch to a gallery of every card, and export the full list as JSON
 

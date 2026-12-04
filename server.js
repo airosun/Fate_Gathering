@@ -1,7 +1,10 @@
 const express = require('express');
 const path = require('path');
 const { createStore } = require('./store');
+const fs = require('fs');
 const { slug } = require('./data/seed');
+const ART_DIR = path.join(__dirname, 'public', 'art');
+const IMG_EXT = /\.(png|jpe?g|webp|gif|avif)$/i;
 
 const app = express();
 const store = createStore();
@@ -22,6 +25,15 @@ const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
 });
 
 app.get('/api/status', (req, res) => res.json({ storage: store.kind, keyRequired: !!EDITOR_KEY }));
+
+// Images committed to the repo under public/art/ (subfolders allowed).
+function listArt(dir = ART_DIR, base = '') {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listArt(path.join(dir, e.name), base + e.name + '/')
+      : IMG_EXT.test(e.name) ? ['/art/' + base + e.name] : []);
+}
+app.get('/api/repo-art', (req, res) => res.json(listArt().sort()));
 
 app.get('/api/cards', wrap(async (req, res) => res.json(await store.list())));
 

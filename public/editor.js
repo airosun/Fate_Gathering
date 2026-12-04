@@ -1,5 +1,5 @@
 (function () {
-  const { render, TYPE_LABEL, esc } = window.FGCard;
+  const { render, artSrc, TYPE_LABEL, esc } = window.FGCard;
   const $ = (id) => document.getElementById(id);
 
   const CLASSES = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker', 'Shielder', 'Ruler', 'Avenger', 'Moon Cancer', 'Alter Ego', 'Foreigner', 'Pretender'];
@@ -11,6 +11,9 @@
   let saved = '';       // JSON of the card as last saved, to detect unsaved edits
   let status = { keyRequired: false };
   let gallery = false;
+  let repoArt = [];   // image paths committed under public/art/
+  const hasArt = (c) => !!artSrc(c);
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 
   const byId = (id) => cards.find((c) => c.id === id);
   const isDirty = () => current && JSON.stringify(current) !== saved;
@@ -51,19 +54,19 @@
     return cards.filter((c) =>
       (!type || c.type === type) &&
       (!color || c.color === color || (color !== 'colorless' && (c.color || '').includes(color))) &&
-      (!art || (art === 'has') === !!(c.image && c.image.version)) &&
+      (!art || (art === 'has') === hasArt(c)) &&
       (!q || JSON.stringify([c.name, c.text, c.npName, c.npEffect, c.keywords, c.class]).toLowerCase().includes(q)));
   }
 
   function thumb(c) {
-    return c.image && c.image.version
-      ? `<img src="/api/images/${encodeURIComponent(c.id)}?v=${c.image.version}" alt="">`
+    return hasArt(c)
+      ? `<img src="${esc(artSrc(c))}" alt="">`
       : esc((c.name || '?')[0]);
   }
 
   function renderList() {
     const list = filtered();
-    const withArt = cards.filter((c) => c.image && c.image.version).length;
+    const withArt = cards.filter(hasArt).length;
     $('artCount').textContent = `${withArt}/${cards.length} with art`;
 
     if (gallery) {
@@ -130,12 +133,19 @@
     const img = c.image || {};
     let h = `<h3>${esc(c.name || 'New card')}</h3>`;
 
+    const has = hasArt(c);
+    const guess = img.src ? '' : bestMatch(c);
     h += `<h5>Art</h5>
+      <div class="field"><label>From the repo (public/art/)</label>
+        <select id="repoPick"><option value="">${repoArt.length ? '— choose an image —' : 'No images in public/art/ yet'}</option>
+          ${repoArt.map((f) => `<option value="${esc(f)}" ${img.src === f ? 'selected' : ''}>${esc(f.replace('/art/', ''))}${f === guess ? '  (name match)' : ''}</option>`).join('')}
+        </select></div>
       <div class="imgbtns">
-        <button class="ghost" id="uploadBtn">${img.version ? 'Replace art' : 'Upload art'}</button>
-        ${img.version ? '<button class="danger" id="removeImg">Remove art</button>' : ''}
+        ${guess ? `<button class="ghost" data-use="${esc(guess)}">Use ${esc(guess.replace('/art/', ''))}</button>` : ''}
+        <button class="ghost" id="uploadBtn">Upload instead</button>
+        ${has ? '<button class="danger" id="removeImg">Remove art</button>' : ''}
       </div>`;
-    if (img.version) {
+    if (has) {
       h += `<div style="margin-top:10px">
         ${slider('Zoom', 'zoom', img.zoom ?? 1, 1, 3, 0.01)}
         ${slider('Left/right', 'x', img.x ?? 50, 0, 100, 1)}
@@ -203,6 +213,7 @@
   $('formPanel').addEventListener('input', (e) => {
     const t = e.target;
     if (!current) return;
+    if (t.id === 'repoPick') { if (t.value) useRepoArt(t.value); return; }
     if (t.dataset.field) {
       current[t.dataset.field] = t.dataset.number ? (t.value === '' ? '' : Number(t.value)) : t.value;
       if (t.dataset.field === 'type') return renderForm(), renderPreview();
@@ -221,13 +232,18 @@
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.goto) return select(t.dataset.goto);
+    if (t.dataset.use) return useRepoArt(t.dataset.use);
     if (t.id === 'uploadBtn') return $('fileInput').click();
     if (t.id === 'saveBtn') return save();
     if (t.id === 'revertBtn') { current = JSON.parse(saved); renderForm(); renderPreview(); return; }
     if (t.id === 'resetCrop') { Object.assign(current.image, { x: 50, y: 50, zoom: 1 }); renderForm(); renderPreview(); return; }
     if (t.id === 'removeImg') {
       if (!confirm('Remove this card\'s art?')) return;
-      try { setCard(await api('DELETE', `/api/cards/${encodeURIComponent(current.id)}/image`)); toast('Art removed'); }
+      try {
+        if (current.image?.version) setCard(await api('DELETE', `/api/cards/${encodeURIComponent(current.id)}/image`));
+        else { delete current.image; await save(); }
+        toast('Art removed');
+      }
       catch (err) { toast(err.message, true); }
     }
     if (t.id === 'deleteBtn') {
@@ -257,6 +273,37 @@
     current = JSON.parse(JSON.stringify(card));
     saved = JSON.stringify(current);
     renderList(); renderPreview(); renderForm();
+  }
+
+  // ---------- Repo art ----------
+  // A file matches a card when its name (minus extension) equals the card's name or id, ignoring case and punctuation.
+  function bestMatch(c) {
+    const keys = [norm(c.name), norm(c.id), norm(c.id.replace(/^[a-z_]+-/, ''))];
+    const hit = repoArt.filter((f) => keys.includes(norm(f.split('/').pop().replace(/\.[^.]+$/, ''))));
+    return hit.find((f) => f.includes('/' + c.type)) || hit[0] || '';
+  }
+
+  function useRepoArt(src) {
+    const keep = current.image?.src ? current.image : {};
+    current.image = { x: 50, y: 50, zoom: 1, ...keep, src };
+    delete current.image.version;
+    renderForm(); renderPreview(); updateDirty();
+    toast('Art set — adjust the framing, then Save');
+  }
+
+  async function autoMatch() {
+    const todo = cards.filter((c) => !hasArt(c) && bestMatch(c));
+    if (!todo.length) return toast('No cards without art have a matching file name');
+    if (!confirm(`Link ${todo.length} card(s) to images with matching names?`)) return;
+    try {
+      for (const c of todo) {
+        const out = await api('PUT', `/api/cards/${encodeURIComponent(c.id)}`, { ...c, image: { x: 50, y: 50, zoom: 1, src: bestMatch(c) } });
+        cards[cards.indexOf(c)] = out;
+      }
+      if (current) { const fresh = byId(current.id); current = JSON.parse(JSON.stringify(fresh)); saved = JSON.stringify(current); }
+      renderList(); renderPreview(); renderForm();
+      toast(`Linked ${todo.length} card(s)`);
+    } catch (err) { toast(err.message, true); }
   }
 
   // ---------- Images ----------
@@ -299,7 +346,7 @@
   // Drag the art inside the preview to reposition it.
   let drag = null;
   pv.addEventListener('pointerdown', (e) => {
-    if (!current?.image?.version || !e.target.closest('.fg-art')) return;
+    if (!current || !hasArt(current) || !e.target.closest('.fg-art')) return;
     const box = e.target.closest('.fg-art').getBoundingClientRect();
     drag = { sx: e.clientX, sy: e.clientY, x: current.image.x ?? 50, y: current.image.y ?? 50, w: box.width, h: box.height };
     pv.setPointerCapture(e.pointerId);
@@ -314,7 +361,7 @@
   });
   pv.addEventListener('pointerup', () => { if (drag) { drag = null; renderForm(); } });
   pv.addEventListener('wheel', (e) => {
-    if (!current?.image?.version || !e.target.closest('.fg-art')) return;
+    if (!current || !hasArt(current) || !e.target.closest('.fg-art')) return;
     e.preventDefault();
     current.image.zoom = Math.max(1, Math.min(3, (current.image.zoom || 1) - e.deltaY * 0.001));
     renderPreview(); renderForm();
@@ -335,6 +382,7 @@
     renderList();
   }
   $('viewToggle').addEventListener('click', () => toggleView(!gallery));
+  $('autoMatch').addEventListener('click', autoMatch);
 
   $('newCard').addEventListener('click', async () => {
     const name = prompt('Card name:');
@@ -362,6 +410,7 @@
     try {
       status = await (await fetch('/api/status')).json();
       cards = await (await fetch('/api/cards')).json();
+      repoArt = await (await fetch('/api/repo-art')).json();
     } catch (err) { return toast('Could not load cards: ' + err.message, true); }
     renderList();
     const fromHash = decodeURIComponent(location.hash.slice(1));

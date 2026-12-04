@@ -30,10 +30,19 @@
       .replace(/\n/g, '<br>');
   }
 
+  // Art comes from the repo (image.src, e.g. /art/artoria.png) or an editor upload (image.version).
+  function artSrc(card) {
+    const img = card.image || {};
+    if (img.src) return img.src;
+    if (img.version) return `/api/images/${encodeURIComponent(card.id)}?v=${img.version}`;
+    return null;
+  }
+
   function artHTML(card) {
-    if (card.image && card.image.version) {
+    const src = artSrc(card);
+    if (src) {
       const { x = 50, y = 50, zoom = 1 } = card.image;
-      return `<img class="art-img" draggable="false" src="/api/images/${encodeURIComponent(card.id)}?v=${card.image.version}"
+      return `<img class="art-img" draggable="false" src="${esc(src)}"
         style="object-position:${x}% ${y}%;transform:scale(${zoom});transform-origin:${x}% ${y}%" alt="">`;
     }
     const initials = (card.name || '?').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -85,5 +94,5 @@
       </article>`;
   }
 
-  window.FGCard = { render, TYPE_LABEL, COLOR_LABEL, esc };
+  window.FGCard = { render, artSrc, TYPE_LABEL, COLOR_LABEL, esc };
 })();
