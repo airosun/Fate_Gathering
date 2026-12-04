@@ -2,6 +2,8 @@
 const crypto = require('crypto');
 const R = require('../public/rules');
 const { Game, GameError } = require('./engine');
+const bot = require('./bot');
+const CPU_DELAY = 700; // ms between CPU moves so players can follow along
 
 const rooms = new Map();
 const newCode = () => {
@@ -22,7 +24,7 @@ module.exports = function attach(io, store) {
   function lobbyInfo(room) {
     return {
       code: room.code,
-      seats: room.seats.map((s) => s && { name: s.name, ready: !!s.deck, deckName: s.deck ? s.deck.name : null, connected: !!s.socketId }),
+      seats: room.seats.map((s) => s && { name: s.name, ready: !!s.deck, deckName: s.deck ? s.deck.name : null, connected: !!s.socketId || !!s.cpu, cpu: !!s.cpu, cpuDeck: s.cpu ? s.cpuChoice || 'random' : undefined }),
       spectators: room.spectators.size,
       started: !!room.game,
     };
@@ -36,6 +38,42 @@ module.exports = function attach(io, store) {
       if (!sock) continue;
       const seat = seatOf(room, sock);
       sock.emit('state', { lobby: info, seat, game: room.game ? room.game.view(seat >= 0 ? seat : null) : null });
+    }
+  }
+
+  function cpuSeat(room) { return room.seats.findIndex((s) => s && s.cpu); }
+
+  // Runs the CPU's next move after a short pause, then keeps going while it's the CPU's turn to act.
+  function scheduleBot(room) {
+    const seat = cpuSeat(room);
+    if (seat < 0 || !room.game || room.botTimer) return;
+    if (!bot.needsAction(room.game, seat)) return;
+    room.botTimer = setTimeout(() => {
+      room.botTimer = null;
+      const g = room.game;
+      if (!g) return;
+      try {
+        const done = bot.takeAction(g, seat);
+        if (!done) { g.log('The CPU could not find a move and concedes.'); g.lose(seat); }
+      } catch (e) {
+        console.error('CPU error', e);
+        g.log('The CPU hit an error and concedes.');
+        g.lose(seat);
+      }
+      broadcast(room);
+      scheduleBot(room);
+    }, CPU_DELAY);
+  }
+
+  function startIfReady(room, cards) {
+    const cpu = cpuSeat(room);
+    if (cpu >= 0 && !room.seats[cpu].deck && room.seats.every((s, i) => i === cpu || (s && s.deck))) {
+      const choice = room.seats[cpu].cpuChoice;
+      const d = R.STARTER_DECKS.find((x) => x.id === choice) || R.STARTER_DECKS[Math.floor(Math.random() * R.STARTER_DECKS.length)];
+      room.seats[cpu].deck = { name: d.name, mystic: d.mystic, cards: d.cards };
+    }
+    if (room.seats.every((s) => s && s.deck)) {
+      room.game = new Game(cards, room.seats.map((s) => ({ name: s.name, deck: s.deck })));
     }
   }
 
@@ -68,6 +106,20 @@ module.exports = function attach(io, store) {
       enter(socket, r, name);
     });
 
+    socket.on('createCpu', ({ name }) => {
+      const r = { code: newCode(), seats: [null, { name: 'CPU', cpu: true, token: null, cpuChoice: 'random' }], spectators: new Set(), game: null, touched: Date.now(), solo: true };
+      rooms.set(r.code, r);
+      enter(socket, r, name);
+    });
+
+    socket.on('cpuDeck', ({ id }) => {
+      const r = room();
+      const cpu = r ? cpuSeat(r) : -1;
+      if (cpu < 0 || r.game || seatOf(r, socket) < 0) return;
+      r.seats[cpu].cpuChoice = R.STARTER_DECKS.some((d) => d.id === id) ? id : 'random';
+      broadcast(r);
+    });
+
     socket.on('join', ({ code, name, token }) => {
       const r = rooms.get(String(code || '').toUpperCase().trim());
       if (!r) return err('No room with that code.');
@@ -86,10 +138,9 @@ module.exports = function attach(io, store) {
       const v = R.validateDeck(clean, cards);
       if (!v.ok) return err(v.errors.join(' '));
       r.seats[seat].deck = clean;
-      if (r.seats.every((s) => s && s.deck)) {
-        r.game = new Game(cards, r.seats.map((s) => ({ name: s.name, deck: s.deck })));
-      }
+      startIfReady(r, cards);
       broadcast(r);
+      scheduleBot(r);
     });
 
     socket.on('unready', () => {
@@ -112,6 +163,7 @@ module.exports = function attach(io, store) {
         return err('Something went wrong: ' + e.message);
       }
       broadcast(r);
+      scheduleBot(r);
     });
 
     socket.on('rematch', () => {
@@ -119,6 +171,8 @@ module.exports = function attach(io, store) {
       if (!r || !r.game) return;
       if (seatOf(r, socket) < 0) return err('Spectators can\'t start a rematch.');
       if (r.game.winner === null) return err('Finish or concede the game first.');
+      clearTimeout(r.botTimer);
+      r.botTimer = null;
       r.game = null;
       r.seats.forEach((s) => s && (s.deck = null));
       broadcast(r);
@@ -131,6 +185,8 @@ module.exports = function attach(io, store) {
       if (seat < 0 || r.game.winner !== null) return;
       r.game.log(`${r.game.P(seat).name} concedes.`);
       r.game.lose(seat);
+      clearTimeout(r.botTimer);
+      r.botTimer = null;
       broadcast(r);
     });
 

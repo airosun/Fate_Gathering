@@ -4,7 +4,7 @@ Pages: `/play` (rooms and games), `/decks` (deckbuilder), `/editor` (card editor
 
 ## Playing
 
-Create a room on `/play`, share the 4-letter code or invite link, and both players pick a deck: one of the three Mystic Code starter decks, or any legal deck saved in the deckbuilder. Others who join a full room spectate. Refreshing the page keeps your seat.
+Pick **Play vs CPU** on `/play` for a solo game (choose the CPU's starter deck or leave it random), or create a room, share the 4-letter code or invite link, and both players pick a deck: one of the three Mystic Code starter decks, or any legal deck saved in the deckbuilder. Others who join a full room spectate. Refreshing the page keeps your seat.
 
 The server runs the rules (`game/engine.js`) and every card's effect (`game/effects.js`). Card names, costs, ATK/HP and NP charges come from the card editor, so editing those changes the game. Editing a card's *rules text* in the editor does not change what it does; that needs a matching change in `game/effects.js`.
 

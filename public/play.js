@@ -29,6 +29,7 @@
   // ---------- lobby ----------
   $('nameIn').value = localStorage.getItem('fgName') || '';
   const saveName = () => localStorage.setItem('fgName', $('nameIn').value.trim());
+  $('cpuBtn').onclick = () => { saveName(); socket.emit('createCpu', { name: $('nameIn').value.trim() || 'Master' }); };
   $('createBtn').onclick = () => { saveName(); socket.emit('create', { name: $('nameIn').value.trim() || 'Master' }); };
   $('joinBtn').onclick = () => {
     saveName();
@@ -60,12 +61,22 @@
   function drawPick() {
     const L = state.lobby;
     $('roomCode').textContent = L.code;
-    $('seats').innerHTML = L.seats.map((s, i) => `<div class="seat ${state.seat === i ? 'mine' : ''}">
+    const cpuOpts = [['random', 'Random starter deck'], ...R.STARTER_DECKS.map((d) => [d.id, d.name])];
+    $('seats').innerHTML = L.seats.map((s, i) => s && s.cpu ? `<div class="seat cpu">
+      <div class="seat-n">Player ${i + 1} · CPU</div>
+      <div class="seat-name">CPU opponent</div>
+      <label class="muted small">CPU deck</label>
+      <select id="cpuDeckSel">${cpuOpts.map(([v, t]) => `<option value="${esc(v)}" ${s.cpuDeck === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <div class="muted small">The game starts as soon as you pick your deck.</div>
+    </div>` : `<div class="seat ${state.seat === i ? 'mine' : ''}">
       <div class="seat-n">Player ${i + 1}${state.seat === i ? ' (you)' : ''}</div>
       ${s ? `<div class="seat-name">${esc(s.name)}</div><div class="${s.ready ? 'ok' : 'muted'}">${s.ready ? '✓ Ready — ' + esc(s.deckName) : 'Choosing a deck…'}</div>${s.connected ? '' : '<div class="muted small">disconnected</div>'}`
         : '<div class="muted">Waiting for a player… share the code.</div>'}
     </div>`).join('') + (L.spectators ? `<div class="muted small">${L.spectators} spectating</div>` : '');
 
+    const sel = $('cpuDeckSel');
+    if (sel) sel.onchange = () => socket.emit('cpuDeck', { id: sel.value });
+    $('copyLink').hidden = L.seats.some((x) => x && x.cpu);
     if (state.seat < 0) { $('deckChoices').innerHTML = '<p class="muted">You are spectating. The game starts when both players pick decks.</p>'; return; }
     const mine = L.seats[state.seat];
     const options = [

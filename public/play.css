@@ -121,3 +121,6 @@ button.skill:not(:disabled):hover { border-color: var(--accent); }
   .sidebar { display: none; }
   .side { grid-template-columns: 1fr; }
 }
+
+.seat.cpu { border-style: dashed; }
+.seat.cpu select { display: block; margin: 4px 0 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; width: 100%; }
