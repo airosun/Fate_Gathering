@@ -1,4 +1,6 @@
 const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
 const path = require('path');
 const { createStore } = require('./store');
 const fs = require('fs');
@@ -89,10 +91,16 @@ app.get('/api/export', wrap(async (req, res) => {
 }));
 
 app.get('/editor', (req, res) => res.sendFile(path.join(__dirname, 'public', 'editor.html')));
+app.get('/decks', (req, res) => res.sendFile(path.join(__dirname, 'public', 'decks.html')));
+app.get('/play', (req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
+
+const server = http.createServer(app);
+const io = new Server(server);
+require('./game/rooms')(io, store);
 
 const PORT = process.env.PORT || 3000;
 store.init().then(() => {
-  app.listen(PORT, () => console.log(`Fate/Gathering on :${PORT} (storage: ${store.kind})`));
+  server.listen(PORT, () => console.log(`Fate/Gathering on :${PORT} (storage: ${store.kind})`));
 }).catch((e) => {
   console.error('Storage failed to start:', e);
   process.exit(1);

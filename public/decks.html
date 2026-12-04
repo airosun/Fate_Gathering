@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fate/Gathering — Deckbuilder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/card.css">
+  <link rel="stylesheet" href="/editor.css">
+  <link rel="stylesheet" href="/decks.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Fate/Gathering <span>Deckbuilder</span></div>
+    <div class="filters">
+      <select id="deckPick"></select>
+      <input id="deckName" placeholder="Deck name">
+      <select id="fromStarter">
+        <option value="">Start from a starter deck…</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button id="saveDeck">Save</button>
+      <button id="newDeck" class="ghost">New</button>
+      <button id="dupDeck" class="ghost">Duplicate</button>
+      <button id="exportDeck" class="ghost">Export</button>
+      <button id="importDeck" class="ghost">Import</button>
+      <button id="deleteDeck" class="danger">Delete</button>
+      <a class="btn ghost" href="/play">Play →</a>
+    </div>
+  </header>
+
+  <main class="builder">
+    <section class="pool">
+      <div class="pool-filters">
+        <input id="search" type="search" placeholder="Search…">
+        <select id="fType">
+          <option value="">All types</option>
+          <option value="servant">Servants</option>
+          <option value="bond_ce">Bond CEs</option>
+          <option value="ce">Craft Essences</option>
+          <option value="command_code">Command Codes</option>
+          <option value="spell">Spells</option>
+          <option value="bounded_field">Bounded Fields</option>
+          <option value="leyline">Leylines</option>
+        </select>
+        <select id="fColor">
+          <option value="">All colors</option>
+          <option value="buster">Buster</option>
+          <option value="arts">Arts</option>
+          <option value="quick">Quick</option>
+          <option value="colorless">Colorless</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="fFits"> Only cards that fit this deck's colors</label>
+        <span class="muted small">Click a card to add it · right-click to remove</span>
+      </div>
+      <div id="poolGrid" class="pool-grid"></div>
+    </section>
+
+    <aside class="decklist">
+      <div class="field"><label>Mystic Code</label><select id="mysticPick"></select></div>
+      <div id="mysticInfo" class="mystic-info"></div>
+      <div id="status" class="status"></div>
+      <div id="curve" class="curve"></div>
+      <div id="list"></div>
+    </aside>
+  </main>
+
+  <div id="preview" class="hover-preview" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/rules.js"></script>
+  <script src="/card.js"></script>
+  <script src="/decks.js"></script>
+</body>
+</html>

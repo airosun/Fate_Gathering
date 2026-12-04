@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fate/Gathering — Play</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/card.css">
+  <link rel="stylesheet" href="/editor.css">
+  <link rel="stylesheet" href="/play.css">
+</head>
+<body>
+  <!-- Lobby -->
+  <section id="lobby" class="lobby">
+    <h1>Fate/Gathering</h1>
+    <div class="lobby-box">
+      <div class="field"><label>Your name</label><input id="nameIn" maxlength="20" placeholder="Master"></div>
+      <button id="createBtn">Create a room</button>
+      <div class="or">or join one</div>
+      <div class="join-row"><input id="codeIn" maxlength="4" placeholder="CODE"><button id="joinBtn" class="ghost">Join</button></div>
+      <p class="muted small"><a href="/decks">Build or tweak decks</a> · <a href="/editor">Card editor</a></p>
+    </div>
+  </section>
+
+  <!-- Deck pick -->
+  <section id="pick" class="pick" hidden>
+    <div class="pick-head">
+      <h2>Room <span id="roomCode"></span></h2>
+      <button id="copyLink" class="ghost">Copy invite link</button>
+    </div>
+    <div id="seats" class="seats"></div>
+    <h3>Choose your deck</h3>
+    <div id="deckChoices" class="deck-choices"></div>
+    <p class="muted small">Want to change a deck first? <a href="/decks" target="_blank">Open the deckbuilder</a> (start from a starter and tweak it), save, then come back here — your saved decks appear above.</p>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="game" hidden>
+    <div class="table">
+      <div id="oppArea" class="side opp"></div>
+      <div id="centerBar" class="center-bar"></div>
+      <div id="meArea" class="side me"></div>
+      <div id="hand" class="hand"></div>
+    </div>
+    <aside class="sidebar">
+      <div id="bigPreview" class="big-preview"><p class="muted small">Hover a card to see it here.</p></div>
+      <div class="log-head">Battle log <button id="concedeBtn" class="mini danger-mini">Concede</button></div>
+      <div id="log" class="log"></div>
+    </aside>
+  </section>
+
+  <div id="menu" class="menu" hidden></div>
+  <div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/rules.js"></script>
+  <script src="/card.js"></script>
+  <script src="/play.js"></script>
+</body>
+</html>
